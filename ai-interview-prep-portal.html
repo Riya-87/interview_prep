@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interview Prep Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #14171F;
+    --ink2: #1C202B;
+    --ink3: #242938;
+    --hairline: #2E3342;
+    --paper: #F2EFE6;
+    --paper-dim: #C9C5B8;
+    --slate: #8A90A0;
+    --terracotta: #D97757;
+    --terracotta-dim: rgba(217, 119, 87, 0.15);
+    --sage: #7C9885;
+    --sage-dim: rgba(124, 152, 133, 0.15);
+    --gold: #D4A857;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  .serif { font-family: 'Fraunces', serif; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  ::selection { background: rgba(217, 119, 87, 0.35); }
+  *:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  textarea, input, select { font-family: inherit; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 4px; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @keyframes fillBar { from { width: 0%; } }
+
+  .rise { animation: rise 0.4s ease-out both; }
+  .fade { animation: fadeIn 0.3s ease-out both; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ───────────────────────── Data ───────────────────────── */
+
+const DOMAINS = [
+  { id: "ai_ml", label: "AI / Machine Learning", desc: "Models, training, deployment, math foundations", icon: "◆" },
+  { id: "swe", label: "Software Engineering", desc: "Systems design, languages, architecture", icon: "▣" },
+  { id: "dsa", label: "DSA / Coding", desc: "Algorithms, data structures, complexity", icon: "▲" },
+  { id: "behavioral", label: "Behavioral / HR", desc: "Communication, conflict, leadership stories", icon: "●" },
+  { id: "data_science", label: "Data Science", desc: "Statistics, analysis, experimentation", icon: "■" },
+  { id: "frontend", label: "Frontend Engineering", desc: "UI, browsers, performance, frameworks", icon: "◇" },
+];
+
+const RESOURCE_LIBRARY = {
+  ai_ml: {
+    label: "AI / Machine Learning",
+    topics: [
+      {
+        title: "Core ML foundations",
+        questions: [
+          "Explain the bias-variance tradeoff and how you'd diagnose which one is hurting a model.",
+          "What's the difference between bagging and boosting?",
+          "How does gradient descent work, and what happens if the learning rate is too high or too low?",
+          "When would you choose precision over recall, or vice versa?",
+        ],
+      },
+      {
+        title: "Deep learning",
+        questions: [
+          "Why do we use ReLU instead of sigmoid in hidden layers?",
+          "Explain backpropagation in plain language.",
+          "What problem do dropout and batch normalization each solve?",
+          "How does an LSTM address the vanishing gradient problem that plain RNNs have?",
+        ],
+      },
+      {
+        title: "Deployment & MLOps",
+        questions: [
+          "How would you monitor a model for data drift in production?",
+          "What's the difference between online and batch inference, and when would you use each?",
+          "How do you version datasets and models so experiments stay reproducible?",
+        ],
+      },
+    ],
+    tips: [
+      "Always state assumptions before diving into an answer — interviewers want to see structured thinking, not just the destination.",
+      "For 'explain X' questions, use a concrete tiny example (3-5 data points) rather than staying abstract the whole time.",
+      "Know the tradeoffs of your own past projects cold — 'why this model and not another' is almost always asked.",
+    ],
+  },
+  swe: {
+    label: "Software Engineering",
+    topics: [
+      {
+        title: "System design basics",
+        questions: [
+          "Walk me through how you'd design a URL shortener.",
+          "What's the difference between horizontal and vertical scaling?",
+          "How would you handle a cache becoming stale?",
+          "Explain the CAP theorem in your own words.",
+        ],
+      },
+      {
+        title: "Object-oriented design",
+        questions: [
+          "Explain the SOLID principles with a short example.",
+          "What's the difference between composition and inheritance, and when do you prefer one?",
+          "How would you design a parking lot system using OOP?",
+        ],
+      },
+      {
+        title: "Databases & APIs",
+        questions: [
+          "When would you choose SQL over NoSQL for a new project?",
+          "What's the difference between REST and GraphQL?",
+          "Explain database indexing and its tradeoffs.",
+        ],
+      },
+    ],
+    tips: [
+      "For system design, always clarify scale and constraints before proposing a solution.",
+      "Draw boxes and arrows even in a text-based interview — describe your diagram verbally, step by step.",
+      "Mention tradeoffs explicitly: 'this is faster but costs more memory' shows maturity.",
+    ],
+  },
+  dsa: {
+    label: "DSA / Coding",
+    topics: [
+      {
+        title: "Arrays & strings",
+        questions: [
+          "How would you find the longest substring without repeating characters?",
+          "Explain the two-pointer technique with an example.",
+          "What's the time complexity of your approach, and can it be improved?",
+        ],
+      },
+      {
+        title: "Trees & graphs",
+        questions: [
+          "Explain the difference between BFS and DFS, and when you'd use each.",
+          "How would you detect a cycle in a directed graph?",
+          "What's a balanced binary search tree, and why does balance matter?",
+        ],
+      },
+      {
+        title: "Dynamic programming",
+        questions: [
+          "How do you recognize that a problem can be solved with DP?",
+          "Explain the difference between memoization and tabulation.",
+        ],
+      },
+    ],
+    tips: [
+      "Always state the brute force first, then optimize out loud — interviewers grade your reasoning, not just the final code.",
+      "Say the time and space complexity of every approach you mention, even rejected ones.",
+      "Test your solution on a small example by hand before declaring it done.",
+    ],
+  },
+  behavioral: {
+    label: "Behavioral / HR",
+    topics: [
+      {
+        title: "Classic prompts",
+        questions: [
+          "Tell me about a time you disagreed with a teammate. How did you handle it?",
+          "Describe a project that failed. What did you learn?",
+          "Tell me about a time you had to learn something quickly under pressure.",
+          "Why do you want to work here specifically?",
+        ],
+      },
+      {
+        title: "Leadership & ownership",
+        questions: [
+          "Describe a time you took initiative without being asked.",
+          "Tell me about a time you had to give difficult feedback.",
+        ],
+      },
+    ],
+    tips: [
+      "Use the STAR structure: Situation, Task, Action, Result — keep each part tight, spend most time on Action.",
+      "Pick stories with a real, specific, quantifiable outcome where possible.",
+      "Never badmouth a previous team or company, even when the question invites it.",
+    ],
+  },
+  data_science: {
+    label: "Data Science",
+    topics: [
+      {
+        title: "Statistics",
+        questions: [
+          "Explain p-values to someone with no statistics background.",
+          "What's the difference between correlation and causation, with an example?",
+          "When would you use a t-test versus a chi-square test?",
+        ],
+      },
+      {
+        title: "Experimentation",
+        questions: [
+          "How would you design an A/B test to measure a new feature's impact?",
+          "What's a common pitfall when interpreting A/B test results too early?",
+        ],
+      },
+    ],
+    tips: [
+      "Ground statistics answers in a business scenario — interviewers care if you can translate math into decisions.",
+      "Always mention sample size and statistical power when discussing experiment design.",
+    ],
+  },
+  frontend: {
+    label: "Frontend Engineering",
+    topics: [
+      {
+        title: "Core concepts",
+        questions: [
+          "Explain the virtual DOM and why it can improve performance.",
+          "What's the difference between `let`, `const`, and `var`?",
+          "How does the browser's event loop work?",
+        ],
+      },
+      {
+        title: "Performance & UX",
+        questions: [
+          "How would you debug a page that's loading slowly?",
+          "What's the difference between debouncing and throttling?",
+        ],
+      },
+    ],
+    tips: [
+      "Be ready to explain a real performance issue you've fixed, with before/after numbers if you have them.",
+      "Know the difference between layout, paint, and composite — it signals real rendering knowledge.",
+    ],
+  },
+};
+
+const DIFFICULTIES = ["Easy", "Medium", "Hard"];
+
+/* ───────────────────────── API helpers ───────────────────────── */
+
+async function callClaude(messages, system) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: system,
+      messages: messages,
+    }),
+  });
+  const data = await response.json();
+  const text = (data.content || []).map(b => b.text || "").join("\n");
+  return text;
+}
+
+function extractJSON(text) {
+  const cleaned = text.replace(/```json|```/g, "").trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  const arrStart = cleaned.indexOf("[");
+  const arrEnd = cleaned.lastIndexOf("]");
+  let slice = cleaned;
+  if (start !== -1 && (arrStart === -1 || start < arrStart)) {
+    slice = cleaned.slice(start, end + 1);
+  } else if (arrStart !== -1) {
+    slice = cleaned.slice(arrStart, arrEnd + 1);
+  }
+  return JSON.parse(slice);
+}
+
+/* ───────────────────────── Storage helpers ───────────────────────── */
+
+async function loadHistory() {
+  try {
+    const res = await window.storage.get("interview_sessions", false);
+    return res ? JSON.parse(res.value) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function saveHistory(sessions) {
+  try {
+    await window.storage.set("interview_sessions", JSON.stringify(sessions), false);
+  } catch (e) {
+    console.error("save failed", e);
+  }
+}
+
+/* ───────────────────────── Small UI bits ───────────────────────── */
+
+function Logo() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <svg width="26" height="26" viewBox="0 0 32 32">
+        <rect x="4" y="4" width="10" height="10" rx="2" fill="var(--terracotta)" />
+        <rect x="18" y="4" width="10" height="10" rx="2" fill="var(--sage)" stroke="var(--paper)" strokeWidth="0" opacity="0.85" />
+        <rect x="4" y="18" width="10" height="10" rx="2" fill="var(--gold)" opacity="0.85" />
+        <rect x="18" y="18" width="10" height="10" rx="2" fill="none" stroke="var(--paper-dim)" strokeWidth="1.5" />
+      </svg>
+      <span className="serif" style={{ fontSize: 18, fontWeight: 600, letterSpacing: "-0.01em" }}>Prep Room</span>
+    </div>
+  );
+}
+
+function NavTabs({ active, onChange }) {
+  const tabs = [
+    { id: "practice", label: "Practice" },
+    { id: "resources", label: "Resource hub" },
+    { id: "history", label: "History" },
+  ];
+  return (
+    <div style={{ display: "flex", gap: 4, background: "var(--ink2)", padding: 4, borderRadius: 10, border: "1px solid var(--hairline)" }}>
+      {tabs.map(t => (
+        <button key={t.id} onClick={() => onChange(t.id)}
+          style={{
+            padding: "8px 16px", borderRadius: 7, fontSize: 13, fontWeight: 500,
+            color: active === t.id ? "var(--ink)" : "var(--slate)",
+            background: active === t.id ? "var(--paper)" : "transparent",
+            transition: "all 0.15s",
+          }}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DifficultyPicker({ value, onChange }) {
+  return (
+    <div style={{ display: "flex", gap: 6 }}>
+      {DIFFICULTIES.map(d => (
+        <button key={d} onClick={() => onChange(d)}
+          style={{
+            padding: "6px 14px", borderRadius: 999, fontSize: 12, fontWeight: 500,
+            border: `1px solid ${value === d ? "var(--terracotta)" : "var(--hairline)"}`,
+            color: value === d ? "var(--terracotta)" : "var(--slate)",
+            background: value === d ? "var(--terracotta-dim)" : "transparent",
+          }}>
+          {d}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ───────────────────────── Domain picker (entry screen) ───────────────────────── */
+
+function DomainPicker({ onPick }) {
+  return (
+    <div className="rise" style={{ maxWidth: 760, margin: "0 auto" }}>
+      <p className="mono" style={{ fontSize: 12, color: "var(--terracotta)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 14 }}>
+        choose a track
+      </p>
+      <h1 className="serif" style={{ fontSize: 38, fontWeight: 500, lineHeight: 1.15, marginBottom: 14, maxWidth: 560 }}>
+        What are you preparing for today?
+      </h1>
+      <p style={{ color: "var(--slate)", fontSize: 15, lineHeight: 1.6, marginBottom: 40, maxWidth: 480 }}>
+        Pick a domain to start a mock round with live AI-generated questions and feedback, or browse the resource hub for that track.
+      </p>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+        {DOMAINS.map((d, i) => (
+          <button key={d.id} onClick={() => onPick(d.id)}
+            className="rise"
+            style={{
+              textAlign: "left", padding: "22px 20px", borderRadius: 14,
+              border: "1px solid var(--hairline)", background: "var(--ink2)",
+              animationDelay: `${i * 0.05}s`, transition: "border-color 0.2s, transform 0.2s",
+            }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--terracotta)"; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--hairline)"; }}
+          >
+            <span style={{ fontSize: 20, color: "var(--terracotta)", display: "block", marginBottom: 14 }}>{d.icon}</span>
+            <p className="serif" style={{ fontSize: 17, fontWeight: 500, marginBottom: 6 }}>{d.label}</p>
+            <p style={{ fontSize: 13, color: "var(--slate)", lineHeight: 1.5 }}>{d.desc}</p>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── Practice session ───────────────────────── */
+
+function ProgressRail({ current, total }) {
+  const pct = total > 0 ? (current / total) * 100 : 0;
+  return (
+    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: "var(--hairline)", borderRadius: 2, overflow: "hidden" }}>
+      <div style={{ width: "100%", height: `${pct}%`, background: "var(--sage)", transition: "height 0.5s ease" }} />
+    </div>
+  );
+}
+
+function FeedbackBlock({ feedback }) {
+  if (!feedback) return null;
+  return (
+    <div className="fade" style={{ marginTop: 20, padding: 18, borderRadius: 12, background: "var(--sage-dim)", border: "1px solid rgba(124,152,133,0.3)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--sage)" }} />
+        <span className="mono" style={{ fontSize: 11, color: "var(--sage)", textTransform: "uppercase", letterSpacing: "0.08em" }}>feedback</span>
+        {feedback.score != null && (
+          <span className="mono" style={{ fontSize: 11, color: "var(--paper-dim)", marginLeft: "auto" }}>{feedback.score}/10</span>
+        )}
+      </div>
+      <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--paper)", marginBottom: feedback.improvement ? 10 : 0 }}>{feedback.summary}</p>
+      {feedback.improvement && (
+        <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--paper-dim)" }}>
+          <span style={{ color: "var(--gold)" }}>Try next: </span>{feedback.improvement}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PracticeSession({ domainId, onExit, onSaveSession }) {
+  const domain = DOMAINS.find(d => d.id === domainId);
+  const [difficulty, setDifficulty] = useState("Medium");
+  const [phase, setPhase] = useState("intro");
+  const [questionNum, setQuestionNum] = useState(1);
+  const totalQuestions = 5;
+  const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [loadingQ, setLoadingQ] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const [loadingF, setLoadingF] = useState(false);
+  const [sessionLog, setSessionLog] = useState([]);
+  const [elapsed, setElapsed] = useState(0);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  function startTimer() {
+    clearInterval(timerRef.current);
+    setElapsed(0);
+    timerRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
+  }
+  function stopTimer() {
+    clearInterval(timerRef.current);
+  }
+
+  async function fetchQuestion() {
+    setLoadingQ(true);
+    setFeedback(null);
+    setAnswer("");
+    try {
+      const askedSoFar = sessionLog.map(s => s.question).join(" | ") || "none yet";
+      const text = await callClaude(
+        [{ role: "user", content: `Generate ONE ${difficulty} difficulty interview question for the "${domain.label}" track. Already asked in this session: ${askedSoFar}. Make it distinct from those. Return ONLY JSON: {"question": "..."}` }],
+        "You are an expert technical interviewer. Output strictly valid JSON only, no preamble, no markdown fences."
+      );
+      const parsed = extractJSON(text);
+      setCurrentQuestion(parsed.question);
+      startTimer();
+    } catch (e) {
+      setCurrentQuestion("Couldn't reach the question generator. Check your connection and try again.");
+    } finally {
+      setLoadingQ(false);
+    }
+  }
+
+  async function submitAnswer() {
+    if (!answer.trim()) return;
+    stopTimer();
+    setLoadingF(true);
+    try {
+      const text = await callClaude(
+        [{ role: "user", content: `Question: "${currentQuestion}"\n\nCandidate's answer: "${answer}"\n\nGive concise interview feedback. Return ONLY JSON: {"score": <0-10 integer>, "summary": "<2-3 sentence assessment of strengths and gaps>", "improvement": "<one specific, actionable suggestion>"}` }],
+        "You are a supportive but honest technical interview coach. Output strictly valid JSON only, no preamble, no markdown fences."
+      );
+      const parsed = extractJSON(text);
+      setFeedback(parsed);
+      setSessionLog(prev => [...prev, { question: currentQuestion, answer, feedback: parsed, timeSpent: elapsed }]);
+    } catch (e) {
+      setFeedback({ summary: "Couldn't reach the feedback generator. Your answer was recorded — you can continue to the next question.", improvement: null, score: null });
+      setSessionLog(prev => [...prev, { question: currentQuestion, answer, feedback: null, timeSpent: elapsed }]);
+    } finally {
+      setLoadingF(false);
+    }
+  }
+
+  function nextQuestion() {
+    if (questionNum >= totalQuestions) {
+      finishSession();
+      return;
+    }
+    setQuestionNum(n => n + 1);
+    fetchQuestion();
+  }
+
+  function finishSession() {
+    stopTimer();
+    const session = {
+      id: Date.now(),
+      domain: domain.label,
+      domainId: domain.id,
+      difficulty,
+      date: new Date().toISOString(),
+      questions: sessionLog,
+    };
+    onSaveSession(session);
+    setPhase("done");
+  }
+
+  function beginSession() {
+    setPhase("active");
+    setQuestionNum(1);
+    setSessionLog([]);
+    fetchQuestion();
+  }
+
+  const avgScore = sessionLog.length > 0
+    ? (sessionLog.filter(s => s.feedback?.score != null).reduce((a, s) => a + s.feedback.score, 0) / Math.max(1, sessionLog.filter(s => s.feedback?.score != null).length)).toFixed(1)
+    : null;
+
+  if (phase === "intro") {
+    return (
+      <div className="rise" style={{ maxWidth: 560, margin: "0 auto", textAlign: "center", padding: "40px 0" }}>
+        <span style={{ fontSize: 28, color: "var(--terracotta)" }}>{domain.icon}</span>
+        <h2 className="serif" style={{ fontSize: 30, fontWeight: 500, margin: "16px 0 8px" }}>{domain.label} mock round</h2>
+        <p style={{ color: "var(--slate)", fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
+          5 questions, one at a time. Answer in your own words — you'll get feedback after each one.
+        </p>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 32 }}>
+          <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+        </div>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+          <button onClick={onExit} style={{ padding: "12px 22px", borderRadius: 9, border: "1px solid var(--hairline)", color: "var(--slate)", fontSize: 14 }}>
+            Back
+          </button>
+          <button onClick={beginSession} style={{ padding: "12px 26px", borderRadius: 9, background: "var(--terracotta)", color: "var(--ink)", fontWeight: 600, fontSize: 14 }}>
+            Start session
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "done") {
+    return (
+      <div className="rise" style={{ maxWidth: 560, margin: "0 auto", textAlign: "center", padding: "40px 0" }}>
+        <span style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--sage-dim)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", fontSize: 22, color: "var(--sage)" }}>✓</span>
+        <h2 className="serif" style={{ fontSize: 28, fontWeight: 500, marginBottom: 10 }}>Session complete</h2>
+        <p style={{ color: "var(--slate)", fontSize: 14, marginBottom: 28 }}>
+          {sessionLog.length} questions answered{avgScore ? ` · average score ${avgScore}/10` : ""}
+        </p>
+        <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+          <button onClick={onExit} style={{ padding: "12px 22px", borderRadius: 9, border: "1px solid var(--hairline)", color: "var(--slate)", fontSize: 14 }}>
+            Choose another track
+          </button>
+          <button onClick={beginSession} style={{ padding: "12px 26px", borderRadius: 9, background: "var(--terracotta)", color: "var(--ink)", fontWeight: 600, fontSize: 14 }}>
+            Run another round
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rise" style={{ maxWidth: 680, margin: "0 auto" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+        <button onClick={onExit} style={{ fontSize: 13, color: "var(--slate)", display: "flex", alignItems: "center", gap: 6 }}>
+          ← {domain.label}
+        </button>
+        <span className="mono" style={{ fontSize: 12, color: "var(--paper-dim)" }}>
+          question {questionNum} / {totalQuestions} · {difficulty.toLowerCase()}
+        </span>
+      </div>
+
+      <div style={{ position: "relative", paddingLeft: 22 }}>
+        <ProgressRail current={questionNum - 1} total={totalQuestions} />
+
+        <div style={{ background: "var(--ink2)", border: "1px solid var(--hairline)", borderRadius: 14, padding: 24 }}>
+          {loadingQ ? (
+            <p className="pulse" style={{ color: "var(--slate)", fontSize: 14 }}>Generating your question…</p>
+          ) : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                <span className="mono" style={{ fontSize: 11, color: "var(--terracotta)" }}>{String(elapsed).padStart(2, "0").slice(0,2)}:{String(elapsed % 60).padStart(2, "0")}</span>
+                <span style={{ fontSize: 11, color: "var(--hairline)" }}>·</span>
+                <span className="mono" style={{ fontSize: 11, color: "var(--slate)", textTransform: "uppercase", letterSpacing: "0.05em" }}>interviewer asks</span>
+              </div>
+              <p className="serif" style={{ fontSize: 19, lineHeight: 1.5, fontWeight: 500, marginBottom: 20 }}>{currentQuestion}</p>
+
+              {!feedback && (
+                <>
+                  <textarea value={answer} onChange={e => setAnswer(e.target.value)} rows={6}
+                    placeholder="Type your answer here…"
+                    style={{
+                      width: "100%", background: "var(--ink3)", border: "1px solid var(--hairline)", borderRadius: 10,
+                      padding: 14, fontSize: 14, color: "var(--paper)", resize: "vertical", lineHeight: 1.6,
+                    }} />
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+                    <button onClick={submitAnswer} disabled={loadingF || !answer.trim()}
+                      style={{
+                        padding: "10px 22px", borderRadius: 9, background: "var(--terracotta)", color: "var(--ink)",
+                        fontWeight: 600, fontSize: 14, opacity: (loadingF || !answer.trim()) ? 0.5 : 1,
+                      }}>
+                      {loadingF ? "Evaluating…" : "Submit answer"}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {feedback && (
+                <>
+                  <div style={{ background: "var(--ink3)", borderRadius: 10, padding: 14, fontSize: 14, lineHeight: 1.6, color: "var(--paper-dim)" }}>
+                    {answer}
+                  </div>
+                  <FeedbackBlock feedback={feedback} />
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
+                    <button onClick={nextQuestion}
+                      style={{ padding: "10px 24px", borderRadius: 9, background: "var(--sage)", color: "var(--ink)", fontWeight: 600, fontSize: 14 }}>
+                      {questionNum >= totalQuestions ? "Finish session" : "Next question →"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── Resource hub ───────────────────────── */
+
+function TopicCard({ topic, accentOpen }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ border: "1px solid var(--hairline)", borderRadius: 12, overflow: "hidden", background: "var(--ink2)" }}>
+      <button onClick={() => setOpen(o => !o)} style={{ width: "100%", padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}>
+        <span className="serif" style={{ fontSize: 16, fontWeight: 500 }}>{topic.title}</span>
+        <span style={{ fontSize: 13, color: "var(--slate)", transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>⌄</span>
+      </button>
+      {open && (
+        <div className="fade" style={{ padding: "0 18px 18px" }}>
+          {topic.questions.map((q, i) => (
+            <div key={i} style={{ display: "flex", gap: 10, padding: "10px 0", borderTop: i === 0 ? "1px solid var(--hairline)" : "none" }}>
+              <span className="mono" style={{ fontSize: 11, color: "var(--terracotta)", flexShrink: 0, paddingTop: 2 }}>{String(i + 1).padStart(2, "0")}</span>
+              <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--paper-dim)" }}>{q}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResourceHub() {
+  const [domainId, setDomainId] = useState("ai_ml");
+  const lib = RESOURCE_LIBRARY[domainId];
+
+  return (
+    <div className="rise" style={{ maxWidth: 760, margin: "0 auto" }}>
+      <p className="mono" style={{ fontSize: 12, color: "var(--terracotta)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 14 }}>
+        resource hub
+      </p>
+      <h2 className="serif" style={{ fontSize: 28, fontWeight: 500, marginBottom: 24 }}>Curated questions &amp; tips</h2>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 28 }}>
+        {DOMAINS.map(d => (
+          <button key={d.id} onClick={() => setDomainId(d.id)}
+            style={{
+              padding: "7px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 500,
+              border: `1px solid ${domainId === d.id ? "var(--terracotta)" : "var(--hairline)"}`,
+              color: domainId === d.id ? "var(--terracotta)" : "var(--slate)",
+              background: domainId === d.id ? "var(--terracotta-dim)" : "transparent",
+            }}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 32 }}>
+        {lib.topics.map((t, i) => <TopicCard key={i} topic={t} />)}
+      </div>
+
+      <div style={{ background: "var(--ink2)", border: "1px solid var(--hairline)", borderRadius: 14, padding: 22 }}>
+        <p className="mono" style={{ fontSize: 11, color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
+          coach's notes
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {lib.tips.map((tip, i) => (
+            <div key={i} style={{ display: "flex", gap: 10 }}>
+              <span style={{ width: 4, height: 4, borderRadius: "50%", background: "var(--gold)", flexShrink: 0, marginTop: 8 }} />
+              <p style={{ fontSize: 13.5, lineHeight: 1.65, color: "var(--paper-dim)" }}>{tip}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── History ───────────────────────── */
+
+function HistoryView({ sessions, loading, onClear }) {
+  if (loading) {
+    return <p className="pulse" style={{ color: "var(--slate)", fontSize: 14, textAlign: "center", marginTop: 60 }}>Loading your history…</p>;
+  }
+
+  if (sessions.length === 0) {
+    return (
+      <div style={{ textAlign: "center", marginTop: 60, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>
+        <p className="serif" style={{ fontSize: 20, marginBottom: 8 }}>No sessions yet</p>
+        <p style={{ color: "var(--slate)", fontSize: 14, lineHeight: 1.6 }}>
+          Run a practice round and it'll show up here, with every question, your answer, and the feedback you got.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rise" style={{ maxWidth: 760, margin: "0 auto" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+        <h2 className="serif" style={{ fontSize: 26, fontWeight: 500 }}>Your sessions</h2>
+        <button onClick={onClear} style={{ fontSize: 12.5, color: "var(--slate)", padding: "6px 12px", borderRadius: 7, border: "1px solid var(--hairline)" }}>
+          Clear history
+        </button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {sessions.slice().reverse().map(s => <SessionCard key={s.id} session={s} />)}
+      </div>
+    </div>
+  );
+}
+
+function SessionCard({ session }) {
+  const [open, setOpen] = useState(false);
+  const scored = session.questions.filter(q => q.feedback?.score != null);
+  const avg = scored.length > 0 ? (scored.reduce((a, q) => a + q.feedback.score, 0) / scored.length).toFixed(1) : "—";
+  const date = new Date(session.date);
+  const dateStr = date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+  return (
+    <div style={{ border: "1px solid var(--hairline)", borderRadius: 14, background: "var(--ink2)", overflow: "hidden" }}>
+      <button onClick={() => setOpen(o => !o)} style={{ width: "100%", padding: 18, display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}>
+        <div>
+          <p className="serif" style={{ fontSize: 16, fontWeight: 500, marginBottom: 4 }}>{session.domain}</p>
+          <p className="mono" style={{ fontSize: 11.5, color: "var(--slate)" }}>{dateStr} · {session.difficulty} · {session.questions.length} questions</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <span className="mono" style={{ fontSize: 14, color: "var(--sage)", fontWeight: 500 }}>{avg}/10</span>
+          <span style={{ fontSize: 13, color: "var(--slate)", transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>⌄</span>
+        </div>
+      </button>
+      {open && (
+        <div className="fade" style={{ padding: "0 18px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+          {session.questions.map((q, i) => (
+            <div key={i} style={{ borderTop: "1px solid var(--hairline)", paddingTop: 14 }}>
+              <p style={{ fontSize: 13.5, fontWeight: 500, marginBottom: 8 }}>{q.question}</p>
+              <p style={{ fontSize: 13, color: "var(--paper-dim)", lineHeight: 1.6, marginBottom: q.feedback ? 10 : 0 }}>{q.answer}</p>
+              {q.feedback && (
+                <div style={{ background: "var(--sage-dim)", borderRadius: 8, padding: 10 }}>
+                  <p style={{ fontSize: 12.5, color: "var(--paper)", lineHeight: 1.5 }}>{q.feedback.summary}</p>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── App shell ───────────────────────── */
+
+function App() {
+  const [tab, setTab] = useState("practice");
+  const [activeDomain, setActiveDomain] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+
+  useEffect(() => {
+    loadHistory().then(s => { setSessions(s); setLoadingHistory(false); });
+  }, []);
+
+  async function handleSaveSession(session) {
+    const updated = [...sessions, session];
+    setSessions(updated);
+    await saveHistory(updated);
+  }
+
+  async function handleClearHistory() {
+    setSessions([]);
+    await saveHistory([]);
+  }
+
+  return (
+    <div style={{ minHeight: "100vh" }}>
+      <header style={{ borderBottom: "1px solid var(--hairline)", position: "sticky", top: 0, background: "rgba(20,23,31,0.85)", backdropFilter: "blur(10px)", zIndex: 20 }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 14 }}>
+          <Logo />
+          <NavTabs active={tab} onChange={t => { setTab(t); setActiveDomain(null); }} />
+        </div>
+      </header>
+
+      <main style={{ maxWidth: 1040, margin: "0 auto", padding: "48px 24px 80px" }}>
+        {tab === "practice" && (
+          activeDomain
+            ? <PracticeSession domainId={activeDomain} onExit={() => setActiveDomain(null)} onSaveSession={handleSaveSession} />
+            : <DomainPicker onPick={setActiveDomain} />
+        )}
+        {tab === "resources" && <ResourceHub />}
+        {tab === "history" && <HistoryView sessions={sessions} loading={loadingHistory} onClear={handleClearHistory} />}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
